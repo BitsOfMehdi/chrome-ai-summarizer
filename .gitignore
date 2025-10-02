@@ -1,0 +1,32 @@
+# Node.js dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+*.tsbuildinfo
+
+# Chrome extension bundles
+*.crx
+*.pem
+
+# AWS SAM / Github
+.aws-sam/
+.github/instructions/
+
+# Environment & secrets
+.env
+.env.*
+env.json
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# IDE/editor configs
+.vscode/
+.idea/
+*.swp
+*.swo
