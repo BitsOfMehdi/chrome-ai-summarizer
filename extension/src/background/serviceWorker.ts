@@ -38,10 +38,42 @@ async function fetchSummary(text: string): Promise<{ summary?: string; error?: s
   }
 }
 
+async function getPageTextFromActiveTab(): Promise<string> {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tabs || tabs.length === 0) return ''
+    const tab = tabs[0]
+    if (!tab.id) return ''
+
+    // Execute our content script which writes __PAGE_VISIBLE_TEXT on window
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['/src/content/contentScript.ts']
+    })
+
+    const res = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => (window as any).__PAGE_VISIBLE_TEXT || ''
+    })
+
+    if (!res || res.length === 0) return ''
+    return String(res[0].result || '')
+  } catch (e) {
+    return ''
+  }
+}
+
 chrome.runtime.onMessage.addListener((message: SummarizeMessage, _sender) => {
   if (message?.type === 'summarize-visible-text') {
-    const text = message.text || ''
-    return fetchSummary(text)
+    return (async () => {
+      const providedText = message.text && message.text.trim()
+      const pageText = providedText || (await getPageTextFromActiveTab())
+      if (!pageText) return { error: 'No page text found' }
+
+      const { truncateWithEllipsis } = await import('../utils/chunk')
+      const truncated = truncateWithEllipsis(pageText, 12000)
+      return fetchSummary(truncated)
+    })()
   }
   return undefined
 })
